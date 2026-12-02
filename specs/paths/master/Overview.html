@@ -1334,6 +1334,142 @@ If path data not matching the grammar is encountered, then the path data is in e
   error.</li>
 </ul>
 
+<h3 id="PathDataNormalization">Normalizing path data</h3>
+
+<p>To <dfn id="normalize-path-data">normalize path data</dfn> <var>segments</var>, a sequence of path
+segments as returned by <a href="#__svg__SVGPathData__getPathData">getPathData</a> without
+normalization, run the following steps. The result describes the same path with only the absolute
+commands <strong>M</strong>, <strong>L</strong>, <strong>C</strong> and <strong>Z</strong>.</p>
+
+<ol>
+  <li>Let <var>result</var> be an empty sequence.</li>
+  <li>Let the current point (<var>curx</var>, <var>cury</var>) and the start of the current subpath
+  (<var>startx</var>, <var>starty</var>) be (0, 0).
+  Let <var>cubic</var>, the second control point of the last cubic Bézier curve,
+  and <var>quad</var>, the control point of the last quadratic Bézier curve, be null.</li>
+  <li>For each <var>segment</var> of <var>segments</var>:
+    <ol>
+      <li>Let <var>type</var> be the type of <var>segment</var>, and
+      <var>v1</var>, <var>v2</var>, … its values.</li>
+      <li>If <var>type</var> is a lowercase letter, make the values absolute, then set
+      <var>type</var> to the uppercase letter:
+        <ul>
+          <li>for <strong>h</strong>, add <var>curx</var> to <var>v1</var>;</li>
+          <li>for <strong>v</strong>, add <var>cury</var> to <var>v1</var>;</li>
+          <li>for <strong>a</strong>, add <var>curx</var> to <var>v6</var> and <var>cury</var> to <var>v7</var>;</li>
+          <li>for <strong>z</strong>, nothing;</li>
+          <li>otherwise, add <var>curx</var> to <var>v1</var>, <var>v3</var>, <var>v5</var>
+          and <var>cury</var> to <var>v2</var>, <var>v4</var>, <var>v6</var>, as far as they exist.</li>
+        </ul>
+      </li>
+      <li>If <var>type</var> is <strong>M</strong>: append <strong>M</strong> <var>v1</var> <var>v2</var>
+      to <var>result</var>, and set both the current point and the start of the current subpath to
+      (<var>v1</var>, <var>v2</var>).</li>
+      <li>If <var>type</var> is <strong>L</strong>: append <strong>L</strong> <var>v1</var> <var>v2</var>,
+      and set the current point to (<var>v1</var>, <var>v2</var>).</li>
+      <li>If <var>type</var> is <strong>H</strong>: append <strong>L</strong> <var>v1</var> <var>cury</var>,
+      and set <var>curx</var> to <var>v1</var>.</li>
+      <li>If <var>type</var> is <strong>V</strong>: append <strong>L</strong> <var>curx</var> <var>v1</var>,
+      and set <var>cury</var> to <var>v1</var>.</li>
+      <li>If <var>type</var> is <strong>C</strong>: append <strong>C</strong> <var>v1</var> … <var>v6</var>,
+      set <var>cubic</var> to (<var>v3</var>, <var>v4</var>),
+      and set the current point to (<var>v5</var>, <var>v6</var>).</li>
+      <li>If <var>type</var> is <strong>S</strong>: let (<var>x1</var>, <var>y1</var>) be
+      (2 × <var>curx</var> − <var>cubic</var>.x, 2 × <var>cury</var> − <var>cubic</var>.y),
+      the reflection of <var>cubic</var> about the current point, if the type of the previous item of
+      <var>segments</var> is <strong>C</strong>, <strong>c</strong>, <strong>S</strong> or <strong>s</strong>,
+      and (<var>curx</var>, <var>cury</var>) otherwise.
+      Append <strong>C</strong> <var>x1</var> <var>y1</var> <var>v1</var> <var>v2</var> <var>v3</var> <var>v4</var>,
+      set <var>cubic</var> to (<var>v1</var>, <var>v2</var>),
+      and set the current point to (<var>v3</var>, <var>v4</var>).</li>
+      <li>If <var>type</var> is <strong>Q</strong>: let (<var>qx</var>, <var>qy</var>) be
+      (<var>v1</var>, <var>v2</var>) and (<var>x</var>, <var>y</var>) be (<var>v3</var>, <var>v4</var>),
+      then <a href="#append-quadratic">append the quadratic curve</a>.</li>
+      <li>If <var>type</var> is <strong>T</strong>: let (<var>qx</var>, <var>qy</var>) be
+      (2 × <var>curx</var> − <var>quad</var>.x, 2 × <var>cury</var> − <var>quad</var>.y),
+      the reflection of <var>quad</var> about the current point, if the type of the previous item of
+      <var>segments</var> is <strong>Q</strong>, <strong>q</strong>, <strong>T</strong> or <strong>t</strong>,
+      and (<var>curx</var>, <var>cury</var>) otherwise.
+      Let (<var>x</var>, <var>y</var>) be (<var>v1</var>, <var>v2</var>),
+      then <a href="#append-quadratic">append the quadratic curve</a>.</li>
+      <li>If <var>type</var> is <strong>A</strong>: append the segments returned by
+      <a href="#convert-arc-to-cubics">converting the elliptical arc to cubic Bézier curves</a>
+      from the current point with the values <var>v1</var> … <var>v7</var>,
+      and set the current point to (<var>v6</var>, <var>v7</var>).</li>
+      <li>If <var>type</var> is <strong>Z</strong>: append <strong>Z</strong>,
+      and set the current point to (<var>startx</var>, <var>starty</var>).</li>
+    </ol>
+  </li>
+  <li>Return <var>result</var>.</li>
+</ol>
+
+<p>To <dfn id="append-quadratic">append the quadratic curve</dfn> with control point
+(<var>qx</var>, <var>qy</var>) and end point (<var>x</var>, <var>y</var>):
+append <strong>C</strong>
+(<var>curx</var> + 2/3 × (<var>qx</var> − <var>curx</var>)),
+(<var>cury</var> + 2/3 × (<var>qy</var> − <var>cury</var>)),
+(<var>x</var> + 2/3 × (<var>qx</var> − <var>x</var>)),
+(<var>y</var> + 2/3 × (<var>qy</var> − <var>y</var>)),
+<var>x</var>, <var>y</var>,
+set <var>quad</var> to (<var>qx</var>, <var>qy</var>),
+and set the current point to (<var>x</var>, <var>y</var>).
+This cubic curve draws exactly the same shape as the quadratic one.</p>
+
+<p>To <dfn id="convert-arc-to-cubics">convert an elliptical arc to cubic Bézier curves</dfn>
+from (<var>x1</var>, <var>y1</var>) with the values <var>rx</var>, <var>ry</var>, <var>φ</var>,
+<var>fA</var>, <var>fS</var>, <var>x2</var>, <var>y2</var> of an <strong>A</strong> command,
+run the following steps:</p>
+
+<ol>
+  <li>If (<var>x1</var>, <var>y1</var>) is equal to (<var>x2</var>, <var>y2</var>),
+  return a sequence with one segment, <strong>L</strong> <var>x2</var> <var>y2</var>.</li>
+  <li>If <var>rx</var> or <var>ry</var> is 0,
+  return a sequence with one segment, <strong>L</strong> <var>x2</var> <var>y2</var>.</li>
+  <li>Correct <var>rx</var> and <var>ry</var> as in steps 2 and 3 of
+  <a href="[SVG2]/implnote.html#ArcCorrectionOutOfRangeRadii">Correction of out-of-range radii</a>.</li>
+  <li>Compute the center (<var>cx</var>, <var>cy</var>), the start angle <var>θ1</var>
+  and the swept angle <var>Δθ</var> as in
+  <a href="[SVG2]/implnote.html#ArcConversionEndpointToCenter">Conversion from endpoint to center parameterization</a>.</li>
+  <li>Let <var>n</var> be the smallest integer such that |<var>Δθ</var>| ÷ <var>n</var> ≤ 90°:
+  one curve for each started quarter turn.
+  Let <var>δ</var> be <var>Δθ</var> ÷ <var>n</var>, the angle of each curve,
+  and <var>k</var> be 4/3 × tan(<var>δ</var> ÷ 4).</li>
+  <li>For an angle <var>θ</var>, let <var>E</var>(<var>θ</var>), the point of the ellipse at that angle, be
+  (<var>cx</var> + <var>rx</var> cos <var>φ</var> cos <var>θ</var> − <var>ry</var> sin <var>φ</var> sin <var>θ</var>,
+  <var>cy</var> + <var>rx</var> sin <var>φ</var> cos <var>θ</var> + <var>ry</var> cos <var>φ</var> sin <var>θ</var>),
+  and let <var>E′</var>(<var>θ</var>), the direction of the ellipse at that point, be
+  (−<var>rx</var> cos <var>φ</var> sin <var>θ</var> − <var>ry</var> sin <var>φ</var> cos <var>θ</var>,
+  −<var>rx</var> sin <var>φ</var> sin <var>θ</var> + <var>ry</var> cos <var>φ</var> cos <var>θ</var>).</li>
+  <li>Let <var>curves</var> be an empty sequence and <var>P0</var> be (<var>x1</var>, <var>y1</var>).
+  For each <var>i</var> from 1 to <var>n</var>:
+    <ol>
+      <li>Let <var>θa</var> be <var>θ1</var> + (<var>i</var> − 1) × <var>δ</var>
+      and <var>θb</var> be <var>θ1</var> + <var>i</var> × <var>δ</var>.</li>
+      <li>Let <var>P3</var> be (<var>x2</var>, <var>y2</var>) if <var>i</var> is <var>n</var>,
+      and <var>E</var>(<var>θb</var>) otherwise.</li>
+      <li>Let <var>P1</var> be <var>P0</var> + <var>k</var> × <var>E′</var>(<var>θa</var>)
+      and <var>P2</var> be <var>P3</var> − <var>k</var> × <var>E′</var>(<var>θb</var>).</li>
+      <li>Append <strong>C</strong> <var>P1</var> <var>P2</var> <var>P3</var> to <var>curves</var>,
+      and set <var>P0</var> to <var>P3</var>.</li>
+    </ol>
+  </li>
+  <li>Return <var>curves</var>.</li>
+</ol>
+
+<p class="note">The last curve ends exactly at (<var>x2</var>, <var>y2</var>), not at a computed
+point of the ellipse, so rounding does not move the end of the arc. A quarter turn gives one curve,
+a half turn two.</p>
+
+<p class="issue">The working group has not decided the first two steps
+(<a href="https://github.com/w3c/svgwg/issues/1227">issue 1227</a>).
+They give <strong>L</strong>, as Chrome does, so that every <strong>A</strong> segment gives at
+least one segment. Firefox drops an arc that ends where it starts, and returns
+<strong>C</strong> 5 5 5 5 10 10 for <span class="attr-value">'M 0 0 A 0 10 0 0 1 10 10'</span>
+(one radius zero) and <strong>C</strong> 10 10 10 10 10 10 for
+<span class="attr-value">'M 0 0 A 0 0 0 0 1 10 10'</span> (both radii zero).
+For rendering, <a href="[SVG2]/paths.html#ArcOutOfRangeParameters">Out-of-range elliptical arc parameters</a>
+omits the first case and draws the second as a straight line.</p>
+
 <h2 id="DistanceAlongAPath">Distance along a path</h2>
 
 <p>Various operations, including <a
@@ -1421,10 +1557,10 @@ interface mixin <b>SVGPathData</b> {
             <ol class="parameters">
               <li class="parameter first-child">
                 <div>optional <a>SVGPathDataSettings</a> <var>settings</var></div>
-                <div>The settings for the operation, if normalize is set to true then
-                the returned sequence of path segments is converted to the base set of
-                absolute commands ('M', 'L', 'C' and 'Z'), with the values adjusted
-                accordingly.</div>
+                <div>The settings for the operation. If normalize is set to true, the
+                returned sequence of path segments is the result of
+                <a href="#PathDataNormalization">normalizing</a> it, which leaves only the
+                absolute commands 'M', 'L', 'C' and 'Z'.</div>
               </li>
             </ol>
           </dd>
@@ -1613,6 +1749,9 @@ not the CSS resolved value or any animated value.
 <ul>
   <li>Added the Catmull-Rom curve commands.</li>
   <li>Replaced the SVGPathSeg DOM API with a new one, <a>SVGPathSegment</a> and <a>SVGPathData</a>.</li>
+  <li>Defined how <a href="#__svg__SVGPathData__getPathData">getPathData()</a> normalizes path data,
+  including how an elliptical arc becomes cubic Bézier curves.
+  <a href="https://github.com/w3c/svgwg/issues/1227">Issue #1227</a></li>
 </ul>
 
 <!--
