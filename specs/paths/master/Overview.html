@@ -1438,8 +1438,43 @@ interface mixin <b>SVGPathData</b> {
         <dd class="operation">
         <div>
           Sets the sequence of path segments as the new base value of the
-          <a>'d'</a> attribute, equivalent to calling <code>setAttribute("d", ...)</code>
-          with the serialized path data.
+          <a>'d'</a> attribute. When called, the following steps are run:
+          <ol>
+            <li>Let <var>segments</var> be an empty list.</li>
+            <li>For each <var>segment</var> of <var>pathData</var>, in order:
+              <ol>
+                <li>If <var>segments</var> is empty and the <code>type</code> of <var>segment</var>
+                is neither <code>"M"</code> nor <code>"m"</code>, then break.</li>
+                <li>If the <code>type</code> of <var>segment</var> is not one of the strings
+                in the table below, then break.</li>
+                <li>If the number of items in the <code>values</code> of <var>segment</var>
+                is not the number given for its <code>type</code> in the table below, then break.</li>
+                <li>If any item in the <code>values</code> of <var>segment</var> is NaN or infinite, then break.</li>
+                <li>If the <code>type</code> of <var>segment</var> is <code>"A"</code> or <code>"a"</code>,
+                and its fourth or fifth value (the large-arc and sweep flags) is neither 0 nor 1, then break.
+                Negative zero counts as 0.</li>
+                <li>Append <var>segment</var> to <var>segments</var>.</li>
+              </ol>
+            </li>
+            <li>If <var>segments</var> is empty, remove the <a>'d'</a> attribute and return.</li>
+            <li>Otherwise, set the <a>'d'</a> attribute, as <code>setAttribute("d", ...)</code> would,
+            to the serialized path data of <var>segments</var>.</li>
+          </ol>
+          <table class="vert">
+            <tr><th><code>type</code></th><th>number of values</th></tr>
+            <tr><td><code>"Z"</code>, <code>"z"</code></td><td>0</td></tr>
+            <tr><td><code>"H"</code>, <code>"h"</code>, <code>"V"</code>, <code>"v"</code></td><td>1</td></tr>
+            <tr><td><code>"M"</code>, <code>"m"</code>, <code>"L"</code>, <code>"l"</code>, <code>"T"</code>, <code>"t"</code></td><td>2</td></tr>
+            <tr><td><code>"Q"</code>, <code>"q"</code>, <code>"S"</code>, <code>"s"</code></td><td>4</td></tr>
+            <tr><td><code>"C"</code>, <code>"c"</code></td><td>6</td></tr>
+            <tr><td><code>"A"</code>, <code>"a"</code></td><td>7</td></tr>
+          </table>
+          <p class="note">An invalid segment is dropped together with every segment after it, and no
+          exception is thrown, as for an error in the <a>'d'</a> attribute
+          (see <a href="#PathDataErrorHandling">Error handling in path data</a>).
+          Unlike in the attribute, extra values do not repeat the command:
+          <code>{type: "L", values: [10, 10, 20, 20]}</code> is invalid, while
+          <code>L 10 10 20 20</code> in the attribute is two lineto commands.</p>
         </div>
         <dl class="operation">
           <dt class="parameters-header">Parameters</dt>
@@ -1613,6 +1648,10 @@ not the CSS resolved value or any animated value.
 <ul>
   <li>Added the Catmull-Rom curve commands.</li>
   <li>Replaced the SVGPathSeg DOM API with a new one, <a>SVGPathSegment</a> and <a>SVGPathData</a>.</li>
+  <li>Defined what <a href="#__svg__SVGPathData__setPathData">setPathData()</a> does with an invalid
+  segment: it is dropped with every segment after it, without an exception, and an empty result removes the
+  <a>'d'</a> attribute.
+  <a href="https://github.com/w3c/svgwg/issues/964">Issue #964</a></li>
 </ul>
 
 <!--
