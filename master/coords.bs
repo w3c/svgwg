@@ -1239,11 +1239,57 @@ with the following inputs:</p>
 <a href="#Sizing" class="property">width</a> and <a href="#Sizing" class="property">height</a> sizing properties of the <span class="element-name">‘<{svg}>’</span>
 element.</p>
 
-<p>The <a href="https://www.w3.org/TR/css3-images#intrinsic-dimensions">intrinsic dimensions</a> must also be determined from the <a href="#Sizing" class="property">width</a>
-and <a href="#Sizing" class="property">height</a> sizing properties. If either <a href="#Sizing" class="property">width</a> or <a href="#Sizing" class="property">height</a> are
-not specified, the used value is the initial value <span class="attr-value">\'auto'</span>.
-<span class="attr-value">\'auto'</span> and percentage lengths must not be used to
-determine an <a href="https://www.w3.org/TR/css3-images#intrinsic-width">intrinsic width</a> or <a href="https://www.w3.org/TR/css3-images#intrinsic-height">intrinsic height</a>.</p>
+<p>The <a href="https://drafts.csswg.org/css-images-3/#natural-dimensions">intrinsic dimensions</a> are determined from the
+<span class="attr-name">‘width’</span> and <span class="attr-name">‘height’</span> attributes
+of the <span class="element-name">‘<{svg}>’</span> element, using the following algorithm.</p>
+
+<p>To <dfn id="ParseNaturalSize" data-export="" data-dfn-type="dfn">parse a natural size</dfn>
+from the value of a <span class="attr-name">‘width’</span> or <span class="attr-name">‘height’</span> attribute:</p>
+
+<ol class="algorithm">
+  <li>Let <var>value</var> be the result of
+  <a href="https://drafts.csswg.org/css-syntax-3/#parse-component-value">parsing a component value</a>
+  from the attribute value.</li>
+  <li>If <var>value</var> is a <a href="https://drafts.csswg.org/css-syntax-3/#typedef-number-token">&lt;number-token></a>,
+  let <var>length</var> be its numeric value in <span class="prop-value">px</span>.</li>
+  <li>Otherwise, if <var>value</var> is a <a href="https://drafts.csswg.org/css-syntax-3/#typedef-dimension-token">&lt;dimension-token></a>
+  whose unit is an ASCII case-insensitive match for an
+  <a href="https://drafts.csswg.org/css-values-4/#absolute-lengths">absolute length unit</a>,
+  let <var>length</var> be its numeric value in that unit.</li>
+  <li>Otherwise, return failure.</li>
+  <li>If <var>length</var> is negative, return failure.</li>
+  <li>Return <var>length</var>.</li>
+</ol>
+
+<p>The <a href="https://drafts.csswg.org/css-images-3/#natural-width">intrinsic width</a>
+of the <span class="element-name">‘<{svg}>’</span> element is the result of
+[=parse a natural size|parsing a natural size=] from its <span class="attr-name">‘width’</span> attribute.
+If the attribute is absent, or parsing returns failure, there is no intrinsic width.
+The <a href="https://drafts.csswg.org/css-images-3/#natural-height">intrinsic height</a>
+is found the same way from the <span class="attr-name">‘height’</span> attribute.</p>
+
+<p>The <a href="#Sizing" class="property">width</a> and <a href="#Sizing" class="property">height</a>
+properties are not used.
+A style rule such as <code>width: auto</code> changes the
+<a href="https://drafts.csswg.org/css-images-3/#specified-size">specified size</a>,
+but not the intrinsic dimensions.</p>
+
+<div class="note">
+<p>Examples of <span class="attr-name">‘width’</span> attribute values:</p>
+<table class="vert">
+  <tr><th>Attribute value</th><th>Intrinsic width</th><th>Why</th></tr>
+  <tr><td><code>100</code></td><td>100px</td><td>a number</td></tr>
+  <tr><td><code>100px</code> with spaces before and after</td><td>100px</td><td>leading and trailing whitespace is removed</td></tr>
+  <tr><td><code>+100</code>, <code>1e2</code>, <code>100pX</code></td><td>100px</td><td>still a single number or dimension; units ignore case</td></tr>
+  <tr><td><code>2.54cm</code>, <code>1in</code>, <code>72pt</code>, <code>101.6Q</code></td><td>96px</td><td>absolute units</td></tr>
+  <tr><td><code>0</code>, <code>-0</code></td><td>0px</td><td>zero is not negative</td></tr>
+  <tr><td><code>-1</code>, <code>-1px</code></td><td>none</td><td>negative (step 5)</td></tr>
+  <tr><td><code>50%</code></td><td>none</td><td>a percentage is neither a number nor a dimension</td></tr>
+  <tr><td><code>1em</code>, <code>1vw</code>, <code>1cqw</code></td><td>none</td><td>not an absolute unit (step 3)</td></tr>
+  <tr><td><code>calc(100px)</code>, <code>var(--w)</code>, <code>attr(w px)</code></td><td>none</td><td>a function, not a number or dimension</td></tr>
+  <tr><td><code>100 100</code>, empty, <code>trash</code></td><td>none</td><td>not exactly one number or dimension (step 1)</td></tr>
+</table>
+</div>
 
 <p class="note">
 With bitmap image formats, the <a href="https://www.w3.org/TR/css3-images#intrinsic-dimensions">intrinsic dimensions</a> are fixed in
@@ -1251,19 +1297,21 @@ the image file, and the specified size is defined in the host document as needed
 to scale the image.
 SVG, being inherently scalable, adapts the <a href="https://www.w3.org/TR/css3-images#intrinsic-width">intrinsic width</a> and
 <a href="https://www.w3.org/TR/css3-images#intrinsic-height">intrinsic height</a> to be the width and height of the <a href="https://www.w3.org/TR/css3-images#specified-size">specified size</a>.
-Therefore, when specified as a length, the <a href="#Sizing" class="property">width</a> and
-<a href="#Sizing" class="property">height</a> sizing properties of the <span class="element-name">‘<{svg}>’</span> element control the
-<a href="https://www.w3.org/TR/css3-images#intrinsic-dimensions">intrinsic dimensions</a> of the SVG image and the <a href="https://www.w3.org/TR/css3-images#specified-size">specified size</a> that
+Therefore, the <span class="attr-name">‘width’</span> and <span class="attr-name">‘height’</span> attributes
+of the <span class="element-name">‘<{svg}>’</span> element control both the
+<a href="https://www.w3.org/TR/css3-images#intrinsic-dimensions">intrinsic dimensions</a> of the SVG image, as above,
+and, as presentation attributes for the <a href="#Sizing" class="property">width</a> and <a href="#Sizing" class="property">height</a> properties,
+the <a href="https://www.w3.org/TR/css3-images#specified-size">specified size</a> that
 is used when placing the SVG image in a host document.</p>
 
 <p> The <a href="https://www.w3.org/TR/css3-images#intrinsic-aspect-ratio">intrinsic aspect ratio</a> must be calculated using the following
 algorithm. If the algorithm returns null, then there is no intrinsic aspect ratio.</p>
 
 <ol class="algorithm">
-<li>If the <a href="#Sizing" class="property">width</a> and <a href="#Sizing" class="property">height</a> sizing properties on the
-    <span class="element-name">‘<{svg}>’</span> element are both absolute values:
+<li>If the <span class="element-name">‘<{svg}>’</span> element has both an intrinsic width
+    and an intrinsic height, as determined above:
     <ol>
-        <li>return width / height</li>
+        <li>return intrinsic width / intrinsic height</li>
     </ol>
 </li>
 <li>If an <a href="#LinksIntoSVG">SVG View</a> is active:
