@@ -5838,42 +5838,32 @@ is called, the following steps are run:</p>
 
 <div class="ready-for-wider-review">
 <p>The <dfn id="__svg__SVGTextContentElement__selectSubString" data-dfn-type="method" data-dfn-for="SVGTextContentElement" data-lt="selectSubString(charnum, nchars)" oldids="text-__svg__SVGTextContentElement__selectSubString">selectSubString</dfn>
-method is used to select text within the element.  When
-selectSubString(<var>charnum</var>, <var>nchars</var>) is called, the
-following steps are run:</p>
-
-<p>Selects a substring of the text in this element, beginning at character
-index <var>charnum</var> and extending forwards <var>nchars</var>
-characters.  The following steps must be followed when this method is called:</p>
-<ol>
-  <li>Let <var>node</var> be this text content element.</li>
-  <li>Let <var>count</var> be the number of characters in this text content element.</li>
-  <li>Let <var>end</var> = <var>charnum</var> + <var>nchars</var>.</li>
-  <li>If <var>charnum</var> ≥ <var>count</var> or <var>end</var> ≥ <var>count</var>,
-  then <a href="https://webidl.spec.whatwg.org/#dfn-throw">throw</a> an <a href="https://webidl.spec.whatwg.org/#indexsizeerror">IndexSizeError</a>.</li>
+method selects a substring of this element's text starting at character
+index <var>charnum</var> and extending forwards up to <var>nchars</var>
+characters. When selectSubString(<var>charnum</var>, <var>nchars</var>)
+is called, the following steps are run:</p>
+<ol class="algorithm">
+  <li>Let <var>count</var> be the number of [=addressable character|addressable characters=] in this element.</li>
+  <li>If <var>charnum</var> ≥ <var>count</var>, then
+  <a href="https://webidl.spec.whatwg.org/#dfn-throw">throw</a> an <a href="https://webidl.spec.whatwg.org/#indexsizeerror">IndexSizeError</a>.</li>
+  <li>Let <var>end</var> be the smaller of <var>charnum</var> + <var>nchars</var> and <var>count</var>.</li>
+  <li>Let <var>start point</var> be the <a href="https://dom.spec.whatwg.org/#concept-range-bp">boundary point</a>
+  immediately before the [=addressable character=] at index <var>charnum</var>.</li>
+  <li>Let <var>end point</var> be the boundary point immediately before the
+  [=addressable character=] at index <var>end</var> if <var>end</var> is less than <var>count</var>,
+  or immediately after the last [=addressable character=] otherwise.
+  Both boundary points use the <a href="https://dom.spec.whatwg.org/#interface-text" class="idlinterface">Text</a>
+  node containing the respective character and an offset in that node's data.</li>
   <li>Remove all <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range">ranges</a>
   from the document's <a href="https://w3c.github.io/selection-api/#dfn-selection">selection</a>. [<a href="#ref-dom">DOM</a>][<a href="#ref-editing">EDITING</a>]</li>
   <li>Set the <a href="https://w3c.github.io/selection-api/#dfn-selection">selection</a>'s
   <a href="https://w3c.github.io/selection-api/#dfn-direction">direction</a> to
   forwards.</li>
   <li>Add to the <a href="https://w3c.github.io/selection-api/#dfn-selection">selection</a>
-  a new <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range">range</a> whose
-  <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range-start">start</a> is the
-  <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range-bp">boundary point</a>
-  tuple (<var>node</var>, <var>charnum</var>) and <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range-end">end</a>
-  is the <a href="https://www.w3.org/TR/2014/WD-dom-20140204/#concept-range-bp">boundary point</a>
-  tuple (<var>node</var>, <var>end</var>).</li>
+  a new <a href="https://dom.spec.whatwg.org/#concept-range">range</a> whose
+  <a href="https://dom.spec.whatwg.org/#concept-range-start">start</a> is <var>start point</var>
+  and whose <a href="https://dom.spec.whatwg.org/#concept-range-end">end</a> is <var>end point</var>.</li>
 </ol>
-<div class="note">
-  <p>Ignoring the argument checking and exception throwing, this is equivalent to
-  performing the following:</p>
-  <pre>var selection = document.getSelection();
-selection.removeAllRanges();
-var range = new Range();
-range.setStart(textContentElement, charnum);
-range.setEnd(textContentElement, charnum + nchars);
-selection.addRange(range);</pre>
-</div>
 <p>This method is deprecated, as it duplicates functionality from the Selection API.</p>
 </div>
 
