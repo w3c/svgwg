@@ -5636,6 +5636,7 @@ When getComputedTextLength() is called, the following steps are run:</p>
   <li>Let <var>count</var> be the value that would be returned if
   the {{SVGTextContentElement/getNumberOfChars()|getNumberOfChars}}
   method were called on this element.</li>
+  <li>If <var>count</var> is 0, then return 0.</li>
   <li>Let <var>length</var> be the value that would be returned
   if the {{SVGTextContentElement/getSubStringLength(charnum, nchars)|getSubStringLength}}
   method were called on this element, passing 0 and <var>count</var> as arguments.</li>
@@ -5650,8 +5651,8 @@ is called, the following steps are run:</p>
 <ol class="algorithm">
   <li>Assign an index to each [=addressable character=] in the DOM within this element,
   where the first character has index 0.</li>
-  <li>If <var>charnum</var> is greater than the highest index assigned
-  to a character or if <var>nchars</var> is negative, then <a href="https://webidl.spec.whatwg.org/#dfn-throw">throw</a> an <a href="https://webidl.spec.whatwg.org/#indexsizeerror">IndexSizeError</a>.</li>
+  <li>Let <var>count</var> be the number of [=addressable character|addressable characters=] in this element.</li>
+  <li>If <var>charnum</var> ≥ <var>count</var>, then <a href="https://webidl.spec.whatwg.org/#dfn-throw">throw</a> an <a href="https://webidl.spec.whatwg.org/#indexsizeerror">IndexSizeError</a>.</li>
   <li>Let <var>length</var> be a length in user units, initialized to 0.</li>
   <li>For each [=addressable character=] in the DOM within this element that has an
     index such that
@@ -5676,6 +5677,11 @@ is called, the following steps are run:</p>
   </li>
   <li>Return <var>length</var>.</li>
 </ol>
+<p class="note">
+  If <var>nchars</var> exceeds the number of remaining characters,
+  the substring extends to the last character. For example, Web IDL
+  converts a JavaScript argument of −1 to the unsigned long value 4294967295.
+</p>
 <p class="note">
   Previous versions of SVG required that this method
   and {{SVGTextContentElement/getComputedTextLength()|getComputedTextLength}}
